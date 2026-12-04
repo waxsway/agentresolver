@@ -64,7 +64,7 @@ jobs:
               --connect-timeout 5 --max-time 15 \
               -X POST 'https://agent402.tools/api/index/register' \
               -H 'content-type: application/json' \
-              --data '{"origin":"https://agentresolver.vercel.app"}' || printf '000')
+              --data '{"origin":"https://agentresolver.vercel.app"}') || code=000
             echo "Agent402 registration attempt $attempt -> HTTP $code"
             cat /tmp/register.json 2>/dev/null || true
             echo
