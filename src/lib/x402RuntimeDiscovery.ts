@@ -1,4 +1,4 @@
-import { getPaidCapability, type PaidCapabilityId } from "@/lib/paidCapabilities";
+import { PAID_CAPABILITIES, type PaidCapabilityId } from "@/lib/paidCapabilities";
 
 /**
  * Runtime payment challenges need enough Bazaar metadata for discovery without
@@ -116,7 +116,7 @@ export function verifiedResolveGetDiscoveryInput() {
 
 export function x402RuntimeDiscoveryInput(capabilityId: PaidCapabilityId) {
   if (capabilityId === "provider-launch-check") {
-    const product = getPaidCapability("provider-launch-check");
+    const product = PAID_CAPABILITIES["provider-launch-check"];
     return {
       example: product.example,
       schema: { ...product.inputSchema, required: [] }
