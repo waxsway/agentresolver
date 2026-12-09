@@ -33,7 +33,7 @@ AgentResolver is a non-custodial router. It never receives a merchant or buyer p
 - `/settle` is state-changing. AgentResolver submits a settlement to exactly one upstream facilitator. It does **not** automatically retry or fail over after a timeout or upstream 5xx because the payment may already have committed.
 - If settlement state is ambiguous, AgentResolver returns `settlement_state_indeterminate` and `x-agentresolver-settlement-retry-safe: false`.
 - Malformed or unsupported requests are rejected before reaching an upstream facilitator.
-- Initial production routing is limited to Base and Solana.
+- Initial production routing is limited to Base and Solana. The `/supported` response filters the upstream's advertised payment kinds and network-specific rates to those networks.
 
 ## Why use the router?
 

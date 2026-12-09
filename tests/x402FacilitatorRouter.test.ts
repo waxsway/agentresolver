@@ -3,6 +3,8 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import {
   facilitatorRouterConfig,
+  filterRouterCapabilities,
+  routeSupported,
   requestFingerprint,
   validateFacilitatorEnvelope
 } from "../src/lib/x402FacilitatorRouter";
@@ -101,4 +103,39 @@ test("router documentation keeps the non-custodial and no-blind-retry boundary e
   assert.match(docs, /automatic settlement failover/i);
   assert.match(docs, /verify-only/i);
   assert.match(docs, /https:\/\/agentresolver\.vercel\.app/);
+});
+
+test("live supported handler advertises only the networks routed by verify and settle", async (t) => {
+  const base = { x402Version: 2, scheme: "exact", network: "eip155:8453" };
+  const solana = { x402Version: 1, scheme: "exact", network: "solana", extra: { feePayer: "upstream" } };
+  const excluded = [
+    { x402Version: 2, scheme: "exact", network: "eip155:137" },
+    { x402Version: 2, scheme: "exact", network: "eip155:84532" }
+  ];
+  const pricing = {
+    creditUsd: "0.001",
+    rates: [base, ...excluded],
+    upcoming: [...excluded, solana]
+  };
+  const signers = { "solana:*": ["upstream"] };
+  const upstream = { kinds: [base, ...excluded, null, solana], extensions: ["bazaar"], signers, pricing };
+  const mock = t.mock.method(globalThis, "fetch", async () => Response.json(upstream));
+  const response = await routeSupported();
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("x-agentresolver-router"), "x402-reliability-router");
+  assert.deepEqual(await response.json(), {
+    kinds: [base, solana],
+    extensions: ["bazaar"],
+    signers,
+    pricing: { ...pricing, rates: [base], upcoming: [solana] }
+  });
+  assert.equal(mock.mock.callCount(), 1);
+});
+
+test("supported handler retains a real upstream failure instead of inventing capabilities", async (t) => {
+  t.mock.method(globalThis, "fetch", async () => Response.json({ error: "rate_limited" }, { status: 429 }));
+  const response = await routeSupported();
+  assert.equal(response.status, 429);
+  assert.deepEqual(await response.json(), { error: "rate_limited" });
+  assert.throws(() => filterRouterCapabilities({ error: "invalid" }), /invalid capabilities manifest/);
 });

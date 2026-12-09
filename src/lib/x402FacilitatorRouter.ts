@@ -173,6 +173,29 @@ async function parsedClone(response: Response): Promise<unknown> {
   }
 }
 
+export function filterRouterCapabilities(value: unknown): JsonObject {
+  const manifest = object(value);
+  if (!manifest || !Array.isArray(manifest.kinds)) {
+    throw new Error("Upstream facilitator returned an invalid capabilities manifest.");
+  }
+  const onAllowedNetwork = (entry: unknown) => {
+    const network = object(entry)?.network;
+    return typeof network === "string" && ALLOWED_NETWORKS.has(network);
+  };
+  const pricing = object(manifest.pricing);
+  return {
+    ...manifest,
+    kinds: manifest.kinds.filter(onAllowedNetwork),
+    ...(pricing ? {
+      pricing: {
+        ...pricing,
+        ...(Array.isArray(pricing.rates) ? { rates: pricing.rates.filter(onAllowedNetwork) } : {}),
+        ...(Array.isArray(pricing.upcoming) ? { upcoming: pricing.upcoming.filter(onAllowedNetwork) } : {})
+      }
+    } : {})
+  };
+}
+
 export async function routeSupported() {
   const requestId = randomUUID();
   const config = facilitatorRouterConfig();
@@ -192,7 +215,15 @@ export async function routeSupported() {
       upstream: "primary",
       responseStatus: response.status
     }));
-    return proxyBody(response, requestId, "primary", true);
+    if (!response.ok) return proxyBody(response, requestId, "primary", true);
+    const manifest = filterRouterCapabilities(await response.json());
+    const headers = proxyHeaders(response, {
+      "x-agentresolver-upstream": "primary",
+      "x-agentresolver-request-id": requestId,
+      "x-agentresolver-settlement-retry-safe": "true"
+    });
+    headers.set("content-type", "application/json");
+    return NextResponse.json(manifest, { status: response.status, headers });
   } catch (error) {
     console.error(JSON.stringify({
       event: "facilitator_router_supported_failed",
