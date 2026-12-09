@@ -15,8 +15,12 @@ test("monitor result keeps the live check and conversion boundary explicit", () 
   assert.match(page, /runServiceMonitor/);
   assert.match(page, /self_serve_monitor_report_viewed/);
   assert.match(page, /\$19 managed monitor/);
-  assert.match(page, /machine-paid through x402/);
-  assert.match(page, /card checkout requires merchant onboarding and is not live yet/);
+  assert.match(page, /managedCheckoutRequest\(report\.target\)/);
+  assert.match(page, /<ManagedCheckout requestBody=\{managedBody\} monitorId=\{report\.monitorId\}/);
+  assert.doesNotMatch(page, /href="\/api\/managed-monitor-30d"/);
+  const checkout = readFileSync("src/app/monitor/result/managed-checkout.tsx", "utf8");
+  assert.match(checkout, /your x402 payment client/);
+  assert.match(checkout, /Standard card checkout is not available/);
   assert.match(page, /robots: \{ index: false, follow: false \}/);
 });
 
