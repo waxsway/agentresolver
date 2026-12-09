@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import ManagedCheckout from "./managed-checkout";
+import { managedCheckoutRequest } from "@/lib/managedMonitorCheckout";
 import { parseServiceMonitorInput, runServiceMonitor } from "@/lib/serviceMonitor";
 
 export const dynamic = "force-dynamic";
@@ -41,12 +43,7 @@ export default async function MonitorResultPage({
     }));
 
     const missing = report.snapshot.readiness.checks.filter((item) => !item.ok);
-    const managedBody = JSON.stringify({
-      label: report.target.label || new URL(report.target.origin).hostname,
-      origin: report.target.origin,
-      ...(report.target.mcpEndpoint ? { mcpEndpoint: report.target.mcpEndpoint } : {}),
-      ...(report.target.x402Endpoint ? { x402Endpoint: report.target.x402Endpoint } : {})
-    }, null, 2);
+    const managedBody = managedCheckoutRequest(report.target);
 
     return (
       <main>
@@ -109,19 +106,8 @@ export default async function MonitorResultPage({
             records drift, and keeps a durable status record. It stores no
             wallet keys or customer credentials.
           </p>
-          <pre><code>{`POST /api/managed-monitor-30d\nContent-Type: application/json\n\n${managedBody}`}</code></pre>
-          <p className="actions">
-            <a className="button" href="/api/managed-monitor-30d">
-              See the $19 x402 quote
-            </a>{" "}
-            <Link className="button secondary" href="/monitor">
-              Check another service
-            </Link>
-          </p>
-          <p className="fine-print">
-            Current paid activation is machine-paid through x402. A normal
-            card checkout requires merchant onboarding and is not live yet.
-          </p>
+          <ManagedCheckout requestBody={managedBody} monitorId={report.monitorId} />
+          <p><Link href="/monitor">Check another service</Link></p>
         </section>
 
         <section>
