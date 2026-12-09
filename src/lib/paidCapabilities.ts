@@ -631,17 +631,17 @@ export const PAID_CAPABILITIES = {
       }
     },
     example: {
-      providerId: "example-provider",
-      providerName: "Example Provider",
-      capabilityId: "web-search",
-      name: "Web Search",
-      description: "Search public web data.",
-      origin: "https://provider.example",
-      endpoint: "https://provider.example/api/search",
+      providerId: "agentresolver-reference",
+      providerName: "AgentResolver Reference Provider",
+      capabilityId: "x402-ping",
+      name: "AgentResolver Settlement Ping",
+      description: "Public x402 reference endpoint.",
+      origin: CANONICAL_ORIGIN,
+      endpoint: `${CANONICAL_ORIGIN}/api/x402-ping`,
       method: "GET",
-      priceUsd: 0.01,
-      network: "eip155:8453",
-      tags: ["search", "web"]
+      probeUrl: `${CANONICAL_ORIGIN}/api/x402-ping`,
+      priceUsd: 0.001,
+      network: "eip155:8453"
     },
     quoteTool: {
       name: "provider_launch_check",

@@ -65,8 +65,10 @@ test("hash-encode GET is an exact $0.001 paid utility", async () => {
 
 test("hash-encode GET discovery excludes HMAC secrets", () => {
   const input = x402RuntimeDiscoveryInput("hash-encode");
-  const operation = input?.schema?.properties?.operation;
-  assert.ok(operation?.enum?.includes("sha256"));
-  assert.equal((operation?.enum as readonly string[] | undefined)?.includes("hmac-sha256"), false);
+  const properties: Record<string, unknown> | undefined = input?.schema?.properties;
+  const operation = properties?.operation;
+  assert.ok(operation && typeof operation === "object" && "enum" in operation && Array.isArray(operation.enum));
+  assert.ok(operation.enum.includes("sha256"));
+  assert.equal(operation.enum.includes("hmac-sha256"), false);
   assert.deepEqual(input?.example, { operation: "sha256", input: "agentresolver" });
 });
