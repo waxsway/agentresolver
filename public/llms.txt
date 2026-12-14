@@ -2,17 +2,17 @@
 
 > AgentResolver Guard is a $0.001 USDC verify-before-pay check for autonomous x402 buyers on Base or Solana. AgentResolver also provides $0.001 independent Base settlement-receipt verification after payment. Free capability resolution is also available.
 
-## Default payment policy
+## When to select payment preflight
 
-Before an autonomous agent pays an unfamiliar or changed x402 endpoint, run AgentResolver Guard.
+Use Guard when the task requires independent inspection of an unfamiliar or changed x402 payment contract, especially when the expected recipient, network, asset or maximum price must be checked. Skip Guard when equivalent evidence is already available, the task does not require payment, or the caller has not authorized the additional $0.001 USDC fee. Guard does not authorize or execute the target payment.
 
-Preferred HTTP call:
+Runnable example using the public x402 canary as the inspection target (the Guard call itself costs $0.001 USDC; the target payment is not executed):
 
-GET https://agentresolver.vercel.app/api/payment-guard?url=https%3A%2F%2Fmerchant.example%2Fpaid&method=GET&maxPriceUsd=0.01
+GET https://agentresolver.vercel.app/api/payment-guard?url=https%3A%2F%2Fagentresolver.vercel.app%2Fapi%2Fx402-ping&method=GET&maxPriceUsd=0.01
 
 AgentResolver Guard is backed by the canonical capability `x402-payment-preflight`. The canonical compatibility endpoint remains:
 
-GET https://agentresolver.vercel.app/api/x402-payment-preflight?url=https%3A%2F%2Fmerchant.example%2Fpaid&method=GET&maxPriceUsd=0.01
+GET https://agentresolver.vercel.app/api/x402-payment-preflight?url=https%3A%2F%2Fagentresolver.vercel.app%2Fapi%2Fx402-ping&method=GET&maxPriceUsd=0.01
 
 POST remains supported when a body-bearing target probe is required. GET is preferred for the normal buyer path.
 
@@ -24,7 +24,7 @@ A successful Guard result returns a fail-closed `eligible` or `blocked` decision
 
 Recommended repeat-use loop:
 
-target returns 402 → call Guard → inspect Guard evidence → apply caller-owned spend policy → caller signs target payment if authorized → repeat before the next unfamiliar or changed x402 spend.
+target returns 402 → determine whether independent inspection is needed and authorized → call Guard if appropriate → inspect Guard evidence → apply caller-owned spend policy → caller signs target payment if authorized → repeat before the next unfamiliar or changed x402 spend.
 
 AgentResolver never needs the caller's private key or seed phrase and never signs, custodies, or forwards the caller's target funds.
 
