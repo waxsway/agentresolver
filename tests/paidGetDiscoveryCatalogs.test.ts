@@ -36,7 +36,7 @@ test("machine catalogs advertise GET-first x402 preflight while preserving POST"
   assert.equal(integration?.method, "GET");
   assert.deepEqual(integration?.methods, ["GET", "POST"]);
   assert.equal(integration?.preferredMethod, "GET");
-  assert.equal(integration?.queryExample?.url, "https://example.com/api");
+  assert.equal(integration?.queryExample?.url, "https://agentresolver.vercel.app/api/x402-ping");
 
   const openapi = readJson("public/openapi.json");
   const pathItem = openapi.paths?.["/api/x402-payment-preflight"];
