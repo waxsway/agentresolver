@@ -12,7 +12,7 @@ test("paid settlement recommends a useful repeat x402 GET", () => {
     "https://agentresolver.vercel.app/api/x402-payment-preflight"
   );
   assert.deepEqual(next.recommended.inputExample, {
-    url: "https://example.com/api",
+    url: "https://agentresolver.vercel.app/api/x402-ping",
     method: "GET",
     maxPriceUsd: 0.01
   });

@@ -318,7 +318,7 @@ test("x402-ping advertises a strict paid delivery output contract", async () => 
   assert.equal(output?.example?.next?.preflight?.priceUsd, 0.001);
   assert.equal(output?.example?.next?.preflight?.method, "GET");
   assert.deepEqual(output?.example?.next?.preflight?.inputExample, {
-    url: "https://example.com/api",
+    url: "https://agentresolver.vercel.app/api/x402-ping",
     method: "GET",
     maxPriceUsd: 0.01
   });
