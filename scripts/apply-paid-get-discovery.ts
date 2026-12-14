@@ -43,7 +43,7 @@ const pingQueryParameters = [
 ];
 
 const preflightQueryExample = {
-  url: "https://example.com/api",
+  url: "https://agentresolver.vercel.app/api/x402-ping",
   method: "GET",
   maxPriceUsd: 0.01
 };
@@ -55,7 +55,7 @@ const preflightQueryParameters = [
     required: true,
     description: "Public HTTPS x402 endpoint to inspect before payment.",
     schema: { type: "string", pattern: "^https://", maxLength: 500 },
-    example: "https://example.com/api"
+    example: "https://agentresolver.vercel.app/api/x402-ping"
   },
   {
     name: "maxPriceUsd",
