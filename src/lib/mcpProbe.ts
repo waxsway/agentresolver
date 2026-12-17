@@ -297,20 +297,27 @@ async function postJson(
   });
 }
 
-function parseRpcJson(text: string): unknown {
+/** Read a bounded JSON response or a matching reply in a stream of SSE messages. */
+export function parseRpcJson(text: string, expectedId: number): unknown {
   const trimmed = text.trim();
   if (!trimmed) return null;
+  const reply = (data: string) => {
+    const message = asRecord(JSON.parse(data));
+    return message?.jsonrpc === "2.0" && message.id === expectedId && !("error" in message)
+      ? message : null;
+  };
+  if (trimmed.startsWith("{")) return reply(trimmed);
 
-  if (trimmed.startsWith("data:")) {
-    const event = trimmed
-      .split(/\r?\n/)
-      .map((line) => line.trim())
-      .find((line) => line.startsWith("data:"));
-    if (!event) return null;
-    return JSON.parse(event.slice(5).trim());
+  for (const frame of trimmed.replace(/\r\n?/g, "\n").split(/\n{2,}/)) {
+    const data = frame.split(/\r\n|\n|\r/)
+      .filter(line => line.startsWith("data:"))
+      .map(line => line.slice(5).replace(/^ /, ""))
+      .join("\n");
+    if (!data) continue;
+    const message = reply(data);
+    if (message) return message;
   }
-
-  return JSON.parse(trimmed);
+  return null;
 }
 
 function asRecord(value: unknown): Record<string, unknown> | null {
@@ -338,7 +345,7 @@ export async function probeMcpEndpoint(input: string): Promise<McpProbeReport> {
   const reachable = initializeResponse.status !== null;
   let initializePayload: Record<string, unknown> | null = null;
   try {
-    initializePayload = asRecord(parseRpcJson(initializeResponse.text));
+    initializePayload = asRecord(parseRpcJson(initializeResponse.text, 1));
   } catch {
     notes.push("Initialize response was not valid JSON or SSE JSON.");
   }
@@ -372,6 +379,10 @@ export async function probeMcpEndpoint(input: string): Promise<McpProbeReport> {
       ? { "Mcp-Session-Id": sessionId }
       : {};
 
+    if (protocolVersion && /^\d{4}-\d{2}-\d{2}$/.test(protocolVersion)) {
+      sessionHeaders["MCP-Protocol-Version"] = protocolVersion;
+    }
+
     // Best-effort initialized notification. Some servers reply 202/204; others
     // tolerate tools/list directly after initialize.
     await postJson(
@@ -389,10 +400,10 @@ export async function probeMcpEndpoint(input: string): Promise<McpProbeReport> {
     toolsLatency = toolsResponse.latencyMs;
 
     try {
-      const toolsPayload = asRecord(parseRpcJson(toolsResponse.text));
+      const toolsPayload = asRecord(parseRpcJson(toolsResponse.text, 2));
       const toolsResult = asRecord(toolsPayload?.result);
       const tools = Array.isArray(toolsResult?.tools) ? toolsResult.tools : null;
-      if (tools) {
+      if (tools && toolsStatus !== null && toolsStatus >= 200 && toolsStatus < 300) {
         toolCount = tools.length;
         toolItems = tools
           .map((tool) => asRecord(tool))

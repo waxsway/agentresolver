@@ -27,6 +27,8 @@ const AUTOMATED_FETCH_UA = [
 ];
 
 const DIRECTORY_UA = [
+  "toolhub-crawler/",
+  "mcp-index/",
   "x402scan",
   "agent402",
   "market402",
@@ -48,6 +50,10 @@ const DIRECTORY_UA = [
 ];
 
 const LIVENESS_UA = [
+  "botsrated-mcp-probe/",
+  "botsrated-panel/",
+  "faceabotprobe/",
+  "kitscout-free-test/",
   "nohumans.directory-probe",
   "sentineloracle",
   "mcpbeat",

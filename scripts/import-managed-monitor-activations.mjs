@@ -4,6 +4,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 const EVENT_NAME = "managed_monitor_activation_settled";
 const CAPABILITY_ID = "managed-monitor-30d";
 const SOURCE = "managed-monitor-30d";
+const TERM_MS = 30 * 24 * 60 * 60 * 1000;
 const MAX_DEPTH = 8;
 const MAX_STRING_LENGTH = 1_000_000;
 
@@ -59,9 +60,11 @@ function collectEvents(value, events, seenObjects, depth = 0) {
   if (seenObjects.has(value)) return;
   seenObjects.add(value);
 
+  // Only unwrap the CLI log envelope. Never interpret an unrelated event's
+  // user-supplied fields (or the activation label) as settlement records.
   if (value.event === EVENT_NAME) events.push(value);
-  for (const nested of Object.values(value)) {
-    collectEvents(nested, events, seenObjects, depth + 1);
+  else if (!value.event && Object.hasOwn(value, "message")) {
+    collectEvents(value.message, events, seenObjects, depth + 1);
   }
 }
 
@@ -130,7 +133,7 @@ export function normalizeManagedMonitorActivation(event) {
   if (
     !Number.isFinite(activatedAtMs) ||
     !Number.isFinite(activeUntilMs) ||
-    activeUntilMs <= activatedAtMs
+    activeUntilMs - activatedAtMs !== TERM_MS
   ) {
     return null;
   }
@@ -168,7 +171,7 @@ export function mergeManagedMonitorActivations(registry, rawEvents) {
 
   const seenActivationIds = new Set(
     services
-      .map((service) => service.activationId)
+      .flatMap((service) => [service.activationId, ...(service.previousActivationIds ?? [])])
       .filter((id) => typeof id === "string" && id)
   );
 
@@ -203,20 +206,25 @@ export function mergeManagedMonitorActivations(registry, rawEvents) {
 
     const existing = services[existingIndex];
     const existingUntil = Date.parse(existing.activeUntil || "");
-    const eventUntil = Date.parse(event.activeUntil);
+    // A rolling log window can include every earlier purchase. Persist the
+    // prior IDs atomically with the extended term, including pre-upgrade IDs.
+    const previousActivationIds = [...new Set([
+      ...(existing.previousActivationIds ?? []), existing.activationId
+    ].filter(Boolean))];
     const existingActivated = Date.parse(existing.activatedAt || "");
     const eventActivated = Date.parse(event.activatedAt);
 
     services[existingIndex] = {
       ...existing,
       ...event,
+      previousActivationIds,
       activatedAt:
         Number.isFinite(existingActivated) && existingActivated < eventActivated
           ? new Date(existingActivated).toISOString()
           : event.activatedAt,
       activeUntil:
-        Number.isFinite(existingUntil) && existingUntil > eventUntil
-          ? new Date(existingUntil).toISOString()
+        Number.isFinite(existingUntil) && existingUntil > eventActivated
+          ? new Date(existingUntil + TERM_MS).toISOString()
           : event.activeUntil
     };
     renewed += 1;
@@ -275,6 +283,26 @@ function selfTest() {
     }),
     null
   );
+
+  const next = {
+    ...activation,
+    activationId: "123e4567-e89b-42d3-a456-426614174001",
+    activatedAt: "2026-10-02T16:00:00.000Z",
+    activeUntil: "2026-11-01T16:00:00.000Z"
+  };
+  const early = mergeManagedMonitorActivations(first.registry, [next]);
+  assert.equal(early.registry.services[0].activeUntil, "2026-11-30T16:00:00.000Z");
+  const replay = mergeManagedMonitorActivations(
+    JSON.parse(JSON.stringify(early.registry)), [next, activation]
+  );
+  assert.deepEqual(replay.registry, early.registry);
+  assert.deepEqual(replay.stats, { imported: 0, renewed: 0, ignored: 2 });
+  const late = { ...next, activatedAt: "2026-11-02T16:00:00.000Z", activeUntil: "2026-12-02T16:00:00.000Z" };
+  assert.equal(mergeManagedMonitorActivations(first.registry, [late]).registry.services[0].activeUntil, late.activeUntil);
+  assert.equal(normalizeManagedMonitorActivation({ ...activation, activeUntil: next.activeUntil }), null);
+  assert.deepEqual(extractManagedMonitorActivationEventsFromText(JSON.stringify({
+    message: JSON.stringify({ event: "other", label: JSON.stringify(activation) })
+  })), []);
 
   process.stdout.write(JSON.stringify({ selfTest: "ok" }) + "\n");
 }

@@ -23,3 +23,21 @@ test("rejects credentials and nonstandard ports", () => {
   assert.throws(() => normalizeMcpEndpoint("https://user:pass@example.com/mcp"));
   assert.throws(() => normalizeMcpEndpoint("https://example.com:8443/mcp"));
 });
+
+import { parseRpcJson } from "../src/lib/mcpProbe";
+
+test("MCP probe reads event-prefixed streams with comments, IDs and multiple data lines", () => {
+  const response = { jsonrpc: "2.0", id: 2, result: { tools: [] } };
+  const data = JSON.stringify(response);
+  const frames = [
+    ": heartbeat",
+    'data: {"jsonrpc":"2.0","method":"notifications/progress"}',
+    'event: message\nid: 19\ndata: {"jsonrpc":"2.0","id":2,\ndata: "result":{"tools":[]}}'
+  ].join("\n\n");
+  for (const input of [data, "data: " + data, "event: message\ndata: " + data, frames, frames.replaceAll("\n", "\r\n")]) {
+    assert.deepEqual(parseRpcJson(input, 2), response);
+    assert.equal(parseRpcJson(input, 1), null);
+  }
+  assert.equal(parseRpcJson('data: {"jsonrpc":"2.0","id":2,"error":{"code":-32601}}', 2), null);
+  assert.throws(() => parseRpcJson("event: message\ndata: {", 1));
+});

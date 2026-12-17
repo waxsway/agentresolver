@@ -132,6 +132,26 @@ export function paymentAttemptMetadata(req: Request) {
   } as const;
 }
 
+/** Payload shape is an observation only. Verification belongs to the facilitator. */
+export function paymentEnvelopeShape(req: Request) {
+  const current = req.headers.get("payment-signature");
+  const legacy = req.headers.get("x-payment");
+  const raw = current || legacy;
+  if (!raw) return "absent";
+  if (current && legacy) return "ambiguous";
+  if (raw.length > 32768 || !/^[A-Za-z0-9+/_-]+={0,2}$/.test(raw)) return "malformed";
+  try {
+    const message = JSON.parse(Buffer.from(raw, "base64url").toString("utf8"));
+    if (![1, 2].includes(message?.x402Version)) return "unknown_version";
+    const payload = message.payload;
+    if (typeof payload?.signature === "string" && payload.signature.trim()) return "signature_present";
+    if (typeof payload?.transaction === "string" && payload.transaction.trim()) return "transaction_present";
+    return "unrecognized_payload";
+  } catch {
+    return "malformed";
+  }
+}
+
 export function logPaidCapabilityAttempt(
   req: Request,
   capabilityId: string,
@@ -145,6 +165,7 @@ export function logPaidCapabilityAttempt(
   env: Readonly<Record<string, string | undefined>> = process.env
 ) {
   const paymentAttempt = paymentAttemptMetadata(req);
+  const envelope = paymentEnvelopeShape(req);
   console.log(JSON.stringify({
     event: "paid_capability_attempt",
     at: new Date().toISOString(),
@@ -160,6 +181,7 @@ export function logPaidCapabilityAttempt(
     hasLegacyXPayment: paymentAttempt.hasLegacyXPayment,
     paymentHeader: paymentAttempt.paymentHeader,
     paymentX402Version: paymentAttempt.paymentX402Version,
+    envelope,
     phase: paymentAttempt.hasPaymentAttempt ? "paid_retry" : "challenge_request",
     ...(traffic ? {
       trafficClass: traffic.trafficClass,
@@ -172,7 +194,9 @@ export function logPaidCapabilityAttempt(
   if (paymentAttempt.hasPaymentAttempt) {
     console.log(JSON.stringify({
       event: "buyer_funnel_stage",
-      stage: "payment_submitted",
+      ...(envelope === "signature_present" || envelope === "transaction_present"
+        ? { stage: "payment_submitted" } : { stage: "payment_header_only" }),
+      envelope,
       at: new Date().toISOString(),
       capabilityId,
       requestId: requestId || null,

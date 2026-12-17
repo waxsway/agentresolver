@@ -108,3 +108,15 @@ test("buyer funnel emits only meaningful post-challenge stages", () => {
   assert.match(telemetry, /callerNetworkHash/);
   assert.match(telemetry, /ipCountry/);
 });
+
+test("unsigned MCP crawler sweeps are not qualified buyer intent", () => {
+  for (const ua of ["Toolhub-Crawler/1.0", "mcp-index/0.1", "BotsRated-mcp-probe/0.5",
+                    "botsrated-panel/1", "FaceabotProbe/1.0", "kitscout-free-test/1"]) {
+    const req = new Request("https://agentresolver.vercel.app/mcp", { headers: { "user-agent": ua } });
+    const context = { mcpMethod: "tools/call", tool: "payment_guard", hasUserIntent: true };
+    const observed = classifyTraffic(req, context);
+    assert.ok(["directory_probe", "liveness_crawler"].includes(observed.trafficClass));
+    assert.equal(observed.sponsorEligible, false);
+    assert.equal(classifyTraffic(req, { ...context, hasPayment: true }).trafficClass, "paid_retry");
+  }
+});

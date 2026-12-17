@@ -542,11 +542,20 @@ export function createDeterministicPaidRoute(
       );
       await logPaidRetryRejection(req, response, capabilityId, requestId, paymentRailEnv);
       const compatibleResponse = await mirrorPaymentChallengeBody(response, capabilityId);
+      if (capabilityId === "managed-monitor-30d" && compatibleResponse.status === 402 &&
+          compatibleResponse.headers.has("payment-required") &&
+          !req.headers.has("payment-signature") && !req.headers.has("x-payment") && !req.headers.has("payment")) {
+        console.log(JSON.stringify({
+          event: "managed_monitor_quote_issued", requestId, capabilityId,
+          trafficClass: traffic.trafficClass, external: traffic.external
+        }));
+      }
       if (
         compatibleResponse.status === 402 &&
         req.method.toUpperCase() === "GET" &&
         !req.headers.get("payment-signature") &&
         !req.headers.get("payment") &&
+        !req.headers.get("x-payment") &&
         !attributionId
       ) {
         compatibleResponse.headers.set("cache-control", "public, max-age=0, must-revalidate");
