@@ -31,15 +31,23 @@ function loadPrevious(id) {
   }
 }
 
-for (const service of registry.services.slice(0, 50)) {
+// Bound actual outbound checks, not the first 50 historical registry rows.
+// Keep overdue monitors first so a full batch cannot permanently hide a service.
+const queue = registry.services.map(service => {
   const id = safeId(service?.id);
+  const previous = id ? loadPrevious(id) : null;
+  const last = Date.parse(previous?.lastCheckedAt);
+  return { service, id, previous, last: Number.isFinite(last) ? last : 0 };
+}).sort((a, b) => a.last - b.last);
+let checks = 0;
+let deferred = 0;
+for (const { service, id, previous } of queue) {
   if (!id) {
     console.error("Skipping invalid monitor id.");
     continue;
   }
 
   const outputPath = join(statusDir, id + ".json");
-  const previous = loadPrevious(id);
   const activeUntil = typeof service.activeUntil === "string" ? Date.parse(service.activeUntil) : Number.NaN;
 
   if (Number.isFinite(activeUntil) && activeUntil <= now.getTime()) {
@@ -64,6 +72,17 @@ for (const service of registry.services.slice(0, 50)) {
     continue;
   }
 
+  if (checks >= 50) {
+    deferred++;
+    summaries.push({
+      id, label: service.label ?? null, state: "deferred",
+      health: previous?.monitor?.health?.status ?? null,
+      lastCheckedAt: previous?.lastCheckedAt ?? null,
+      activeUntil: service.activeUntil ?? null
+    });
+    continue;
+  }
+  checks++;
   const payload = {
     label: service.label ?? null,
     origin: service.origin,
@@ -154,6 +173,7 @@ for (const service of registry.services.slice(0, 50)) {
   }
 }
 
+if (deferred) console.error("::warning::Managed checks deferred due to capacity: " + deferred);
 const indexPath = join(statusDir, "index.json");
 mkdirSync(dirname(indexPath), { recursive: true });
 writeFileSync(indexPath, JSON.stringify({

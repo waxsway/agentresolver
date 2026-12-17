@@ -64,13 +64,28 @@ jobs:
           vercel logs \
             --environment production \
             --query 'managed_monitor_activation_settled' \
-            --since 24h \
+            --since 48h \
             --json \
             --token="$VERCEL_TOKEN" \
             > /tmp/agentresolver-managed-monitor-logs.jsonl
           node scripts/import-managed-monitor-activations.mjs \
             --registry .managed-monitor-state/monitoring/registry.json \
             --logs /tmp/agentresolver-managed-monitor-logs.jsonl
+
+      # Persist paid entitlements even if a later network check or the job times out.
+      # Delivery status is still published separately after checks finish.
+      - name: Persist imported activations before network checks
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd .managed-monitor-state
+          git add monitoring/registry.json
+          if ! git diff --cached --quiet; then
+            git config user.name "agentresolver-monitor"
+            git config user.email "agentresolver-monitor@users.noreply.github.com"
+            git commit -m "Record confirmed monitor activations"
+            git push origin HEAD:monitoring-state
+          fi
 
       - name: Run hourly managed checks
         run: node scripts/run-managed-monitors.mjs .managed-monitor-state/monitoring/registry.json .managed-monitor-state/monitoring/status
