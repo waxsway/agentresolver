@@ -16,19 +16,21 @@ const target = {
 };
 const base = {
   scheme: "exact",
+  payTo: "0x66E19457fFC829E8Ed74706f5c1399C6F6466dE8",
   network: "eip155:8453",
   asset: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
   amount: "19000000"
 };
 const solana = {
   scheme: "exact",
+  payTo: "AoQNzm7dB7dhBXfgq9ywqkfkS68fg2e1JwcxrgXnkLXa",
   network: "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
   asset: "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
   amount: "19000000"
 };
-function challenge(accepts: unknown[]) {
+function challenge(accepts: unknown[], url = "https://agentresolver.vercel.app/api/managed-monitor-30d") {
   return new Response(null, { status: 402, headers: {
-    "Payment-Required": Buffer.from(JSON.stringify({ x402Version: 2, accepts })).toString("base64url")
+    "Payment-Required": Buffer.from(JSON.stringify({ x402Version: 2, resource: { url }, accepts })).toString("base64url")
   }});
 }
 
@@ -74,4 +76,15 @@ test("enrollment check separates a queued or absent record from service failure"
   }), "not-active");
   assert.equal(await checkManagedEnrollment(id, async () => Response.json({ id })), "record-available");
   await assert.rejects(checkManagedEnrollment(id, async () => Response.json({ error: "MONITOR_STATE_UNAVAILABLE" }, { status: 503 })));
+});
+
+test("checkout refuses misdirected quotes even alongside a valid option", async () => {
+  const body = managedCheckoutRequest(target);
+  for (const response of [
+    challenge([base], "https://example.org/api/managed-monitor-30d"),
+    challenge([{ ...base, payTo: undefined }]),
+    challenge([solana, { ...base, payTo: "0x" + "1".repeat(40) }]),
+    challenge([base, { ...solana, payTo: solana.payTo.toLowerCase() }]),
+    challenge([base, { ...solana, amount: "19000001" }])
+  ]) await assert.rejects(obtainManagedQuote(body, async () => response));
 });

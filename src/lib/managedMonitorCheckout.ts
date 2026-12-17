@@ -1,3 +1,6 @@
+// Public receivers pinned for this checkout. A price or token match alone is insufficient.
+const BASE_RECEIVER = "0x66e19457ffc829e8ed74706f5c1399c6f6466de8";
+const SOLANA_RECEIVER = "AoQNzm7dB7dhBXfgq9ywqkfkS68fg2e1JwcxrgXnkLXa";
 export const MANAGED_CHECKOUT_PATH = "/api/managed-monitor-30d";
 export const MANAGED_CHECKOUT_ORIGIN = "https://agentresolver.vercel.app";
 export const MANAGED_CHECKOUT_USDC = 19;
@@ -44,11 +47,15 @@ export async function obtainManagedQuote(
   const normalized = challenge.replace(/-/g, "+").replace(/_/g, "/");
   const payload = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(normalized), c => c.charCodeAt(0))));
   const networks = new Set<string>();
-  if (payload?.x402Version === 2 && Array.isArray(payload.accepts)) {
+  if (payload?.x402Version === 2 &&
+      payload.resource?.url === MANAGED_CHECKOUT_ORIGIN + MANAGED_CHECKOUT_PATH &&
+      Array.isArray(payload.accepts)) {
     for (const option of payload.accepts) {
-      if (!option || option.scheme !== "exact" || option.amount !== AMOUNT || typeof option.asset !== "string") continue;
-      if (option.network === "eip155:8453" && option.asset.toLowerCase() === BASE_USDC) networks.add("Base");
-      if (option.network === "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp" && option.asset === SOLANA_USDC) networks.add("Solana");
+      if (!option || option.scheme !== "exact" || option.amount !== AMOUNT || typeof option.asset !== "string" ||
+          typeof option.payTo !== "string") throw new Error("Unexpected payment terms. No payment was sent.");
+      if (option.network === "eip155:8453" && option.asset.toLowerCase() === BASE_USDC && option.payTo.toLowerCase() === BASE_RECEIVER) networks.add("Base");
+      else if (option.network === "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp" && option.asset === SOLANA_USDC && option.payTo === SOLANA_RECEIVER) networks.add("Solana");
+      else throw new Error("Unexpected network, asset or recipient. No payment was sent.");
     }
   }
   if (networks.size === 0) {

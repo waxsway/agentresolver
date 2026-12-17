@@ -391,3 +391,25 @@ test("Solana settlement telemetry stays attributed to PayAI during scoped CDP ca
   assert.equal(event.network, "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp");
   assert.equal(event.configuredPaymentRail, "payai");
 });
+
+import { logPaidCapabilityAttempt } from "../src/lib/telemetry";
+
+test("header-only retries stay distinct from unverified signature and transaction envelopes", () => {
+  const output: string[] = [];
+  const original = console.log;
+  try {
+    console.log = (line: string) => output.push(line);
+    for (const [header, raw] of [
+      ["x-payment", "invalid"],
+      ["payment-signature", Buffer.from('{"x402Version":2,"payload":{}}').toString("base64")],
+      ["payment-signature", Buffer.from('{"x402Version":2,"payload":{"signature":"sensitive"}}').toString("base64")],
+      ["payment-signature", Buffer.from('{"x402Version":2,"payload":{"transaction":"sensitive"}}').toString("base64")]
+    ]) {
+      logPaidCapabilityAttempt(new Request("https://example.com", { headers: { [header]: raw } }), "x402-ping");
+    }
+  } finally { console.log = original; }
+  const stages = output.map(line => JSON.parse(line)).filter(event => event.event === "buyer_funnel_stage");
+  assert.deepEqual(stages.map(e => e.stage), ["payment_header_only", "payment_header_only", "payment_submitted", "payment_submitted"]);
+  assert.deepEqual(stages.map(e => e.envelope), ["malformed", "unrecognized_payload", "signature_present", "transaction_present"]);
+  assert.doesNotMatch(output.join(""), /sensitive/);
+});

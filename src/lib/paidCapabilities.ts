@@ -572,7 +572,7 @@ export const PAID_CAPABILITIES = {
     price: "$19.00",
     priceUsd: 19,
     atomicAmount: "19000000",
-    description: "Thirty days of recurring managed monitoring for one public API, MCP server, or x402 service, targeting an hourly cadence without guaranteeing exact run times. Tracks machine-readiness, optional live MCP compatibility/tool-contract drift, and optional GET-safe x402 payment-contract drift with a durable public status record.",
+    description: "Monitor one public service for 30 days ($19 USDC). Preview free at /api/service-monitor. POST your own origin, optional same-origin MCP or GET-safe x402 URL. Target hourly checks, no SLA. Public status and drift checks. No auto-renewal.",
     useWhen: "A provider wants AgentResolver to keep checking one public production service after launch instead of buying another one-time readiness report.",
     costClass: "bounded-network",
     tags: ["api monitoring", "mcp monitoring", "x402 monitoring", "agent compatibility", "schema drift", "payment drift", "uptime", "managed monitoring"],
@@ -588,10 +588,10 @@ export const PAID_CAPABILITIES = {
       }
     },
     example: {
-      label: "Example API",
-      origin: "https://api.example.com",
-      mcpEndpoint: "https://api.example.com/mcp",
-      x402Endpoint: "https://api.example.com/paid"
+      label: "Preview only - replace with your public service before purchase",
+      origin: "https://agentresolver.vercel.app",
+      mcpEndpoint: "https://agentresolver.vercel.app/mcp",
+      x402Endpoint: "https://agentresolver.vercel.app/api/x402-ping"
     },
     quoteTool: {
       name: "managed_monitor_30d",
