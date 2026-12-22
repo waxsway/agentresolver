@@ -5,27 +5,29 @@
   "evidenceType": "independently-verifiable-x402-settlement-history",
   "sourceEvent": "paid_capability_settled",
   "interpretation": "Successful x402 settlement telemetry is admitted only after an independent public-chain check confirms a USDC transfer to AgentResolver on the stated network. This is verifiable usage history, not a synthetic reputation score.",
-  "lastUpdatedAt": "2026-12-19T14:11:47.418Z",
-  "settlementCount": 57,
-  "independentlyVerifiedSettlementCount": 57,
-  "successfulVerifiedExecutionCount": 57,
+  "lastUpdatedAt": "2026-12-22T16:47:12.018Z",
+  "settlementCount": 62,
+  "independentlyVerifiedSettlementCount": 62,
+  "successfulVerifiedExecutionCount": 62,
   "verifiedButNon2xxOrIncompleteCount": 0,
   "unverifiedLegacySettlementCount": 0,
   "firstVerifiedSettlementAt": "2026-09-17T04:41:01.614Z",
-  "latestVerifiedSettlementAt": "2026-12-19T10:53:41.723Z",
-  "uniqueVerifiedTransactionCount": 57,
+  "latestVerifiedSettlementAt": "2026-12-22T14:03:16.924Z",
+  "uniqueVerifiedTransactionCount": 62,
   "byNetwork": {
-    "eip155:8453": 57
+    "eip155:8453": 62
   },
   "byCapability": {
-    "x402-ping": 24,
-    "x402-payment-preflight": 12,
-    "x402-settlement-verify": 12,
+    "x402-ping": 25,
+    "x402-payment-preflight": 13,
+    "x402-settlement-verify": 13,
     "hash-encode": 4,
-    "provider-launch-check": 5
+    "provider-launch-check": 5,
+    "json-schema-validate": 1,
+    "base64-encode": 1
   },
   "verifiedAmountsByNetwork": {
-    "eip155:8453": "320000"
+    "eip155:8453": "325000"
   },
   "settlements": [
     {
@@ -1507,6 +1509,136 @@
         "observedTransferAmountAtomic": "50000"
       },
       "reportedPaymentRail": "payai"
+    },
+    {
+      "eventId": "5fe69fb67c5321e5de8a56a9f50cc03eda195a914466b79fca7831fb9c609a9a",
+      "observedAt": "2026-12-22T08:57:49.781Z",
+      "verifiedAt": "2026-12-22T16:47:11.970Z",
+      "capabilityId": "x402-settlement-verify",
+      "network": "eip155:8453",
+      "amount": null,
+      "responseStatus": 200,
+      "transactionFingerprint": "59fe02b979f49042",
+      "transactionReference": "0x59969b1237f2e8de10fbe7e06414d5a72d46e23897716d07f5ba09973b979bc3",
+      "executionId": "4e9ddaee-036f-410d-bf6a-8e6634a75bba",
+      "responseSha256": "ab9054c0480c91bd290d7cf30ac8bb63f7aa16e1bad64c71d8aa525986b1c964",
+      "deploymentCommitSha": "10c54cd9ce28539fd5a20664172480497171c389",
+      "deliveryEvidenceComplete": true,
+      "onchainVerification": {
+        "verified": true,
+        "method": "base-usdc-transfer-log",
+        "network": "eip155:8453",
+        "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+        "payTo": "0x66E19457fFC829E8Ed74706f5c1399C6F6466dE8",
+        "blockReference": "0x46488bf",
+        "blockTime": "2026-12-22T08:57:49.000Z",
+        "observedTransferAmountAtomic": "1000"
+      },
+      "reportedPaymentRail": "payai"
+    },
+    {
+      "eventId": "a4b2a5ea4795eb9edf51a7940f385aabe1e874468acf80f210018b7d9c9331b7",
+      "observedAt": "2026-12-22T09:11:43.934Z",
+      "verifiedAt": "2026-12-22T16:47:11.929Z",
+      "capabilityId": "x402-ping",
+      "network": "eip155:8453",
+      "amount": null,
+      "responseStatus": 200,
+      "transactionFingerprint": "62b8e7c54065a933",
+      "transactionReference": "0x5a62195d27acc4e7f6782a9d76fac1c10beaa150e76e82e6e5fab5836b8662be",
+      "executionId": "6d582907-7de3-4d2b-a90d-67eb4ab273c9",
+      "responseSha256": "e73968bba76a61a3ed0207b9617c4bf79c1ffc0c4c704506dc583b68d3e9a533",
+      "deploymentCommitSha": "10c54cd9ce28539fd5a20664172480497171c389",
+      "deliveryEvidenceComplete": true,
+      "onchainVerification": {
+        "verified": true,
+        "method": "base-usdc-transfer-log",
+        "network": "eip155:8453",
+        "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+        "payTo": "0x66E19457fFC829E8Ed74706f5c1399C6F6466dE8",
+        "blockReference": "0x464990a",
+        "blockTime": "2026-12-22T09:11:44.000Z",
+        "observedTransferAmountAtomic": "1000"
+      },
+      "reportedPaymentRail": "payai"
+    },
+    {
+      "eventId": "8ff34625e111c2f24c5d48a3ac0d98ed53408adb282d8d7223477cdb6cde150b",
+      "observedAt": "2026-12-22T13:41:23.332Z",
+      "verifiedAt": "2026-12-22T16:47:11.883Z",
+      "capabilityId": "json-schema-validate",
+      "network": "eip155:8453",
+      "amount": null,
+      "responseStatus": 200,
+      "transactionFingerprint": "b33a29f52d151ed3",
+      "transactionReference": "0x22daca60eee4f9eb702ee8aa37cbc2e5683b695e0e599513d0f803715e2f221c",
+      "executionId": "768be5ce-414b-4ad2-985b-b1f33ee3fefa",
+      "responseSha256": "012ea54e61a5ae955cc811e2ba0adb84b6ed519acc9a731b8976c723dc46f3c5",
+      "deploymentCommitSha": "10c54cd9ce28539fd5a20664172480497171c389",
+      "deliveryEvidenceComplete": true,
+      "onchainVerification": {
+        "verified": true,
+        "method": "base-usdc-transfer-log",
+        "network": "eip155:8453",
+        "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+        "payTo": "0x66E19457fFC829E8Ed74706f5c1399C6F6466dE8",
+        "blockReference": "0x465d50b",
+        "blockTime": "2026-12-22T13:41:23.000Z",
+        "observedTransferAmountAtomic": "1000"
+      },
+      "reportedPaymentRail": "payai"
+    },
+    {
+      "eventId": "57ec8b81ba5b6b167dc2f4036970d6fc82d21435737bd0daf05d658a5bedc40d",
+      "observedAt": "2026-12-22T13:56:09.122Z",
+      "verifiedAt": "2026-12-22T16:47:11.840Z",
+      "capabilityId": "base64-encode",
+      "network": "eip155:8453",
+      "amount": null,
+      "responseStatus": 200,
+      "transactionFingerprint": "a2ac710ce670b57f",
+      "transactionReference": "0x07dae4333d133a91258db32f4660c796348d367223a030152381623973250e1a",
+      "executionId": "40662f21-fd4d-4dbd-bcb6-f046c2469e69",
+      "responseSha256": "a8378248b93cc67ad885f389dd9d87fc6a36941d17da93b310f1f48a957fda60",
+      "deploymentCommitSha": "10c54cd9ce28539fd5a20664172480497171c389",
+      "deliveryEvidenceComplete": true,
+      "onchainVerification": {
+        "verified": true,
+        "method": "base-usdc-transfer-log",
+        "network": "eip155:8453",
+        "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+        "payTo": "0x66E19457fFC829E8Ed74706f5c1399C6F6466dE8",
+        "blockReference": "0x465e658",
+        "blockTime": "2026-12-22T13:56:09.000Z",
+        "observedTransferAmountAtomic": "1000"
+      },
+      "reportedPaymentRail": "payai"
+    },
+    {
+      "eventId": "d0db492dfa7760e3ea9928611af44880eec758f1297947721e8aed3465350cc4",
+      "observedAt": "2026-12-22T14:03:16.924Z",
+      "verifiedAt": "2026-12-22T16:47:11.737Z",
+      "capabilityId": "x402-payment-preflight",
+      "network": "eip155:8453",
+      "amount": null,
+      "responseStatus": 200,
+      "transactionFingerprint": "c8b2fa07a65bf178",
+      "transactionReference": "0x354477c0e4cd5e5ef41c742038e5b8ac4fb01fbfa97d7be286251560fe5a6c06",
+      "executionId": "67d19791-bf21-490e-bc56-3c0fe4bf3b38",
+      "responseSha256": "24551cc896897ad651c4b6d943bf0098506b5c3ef504c47a3d9fbb6190ad9f22",
+      "deploymentCommitSha": "10c54cd9ce28539fd5a20664172480497171c389",
+      "deliveryEvidenceComplete": true,
+      "onchainVerification": {
+        "verified": true,
+        "method": "base-usdc-transfer-log",
+        "network": "eip155:8453",
+        "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+        "payTo": "0x66E19457fFC829E8Ed74706f5c1399C6F6466dE8",
+        "blockReference": "0x465eeb3",
+        "blockTime": "2026-12-22T14:03:17.000Z",
+        "observedTransferAmountAtomic": "1000"
+      },
+      "reportedPaymentRail": "payai"
     }
   ],
   "privacy": {
@@ -1551,5 +1683,11 @@
     "The Git history is operated by the repository owner and is not immutable, but every published verified transaction reference can be rechecked independently on its network.",
     "A verified past settlement and successful delivery do not prove third-party provider legitimacy or guarantee future behavior or fulfillment.",
     "Older first-party entries lacking a public transaction reference, if any, remain visible as unverifiedLegacySettlementCount and never increase independently verified counts."
-  ]
+  ],
+  "paymentRailProvenance": {
+    "field": "reportedPaymentRail",
+    "source": "AgentResolver runtime configuration telemetry attached to the settled request",
+    "independentlyVerified": false,
+    "interpretation": "reportedPaymentRail identifies the facilitator configuration AgentResolver reports as active for that request. Public-chain verification independently proves the USDC transfer and delivery evidence, but does not prove facilitator identity."
+  }
 }
