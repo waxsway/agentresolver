@@ -5,21 +5,21 @@
   "evidenceType": "independently-verifiable-x402-settlement-history",
   "sourceEvent": "paid_capability_settled",
   "interpretation": "Successful x402 settlement telemetry is admitted only after an independent public-chain check confirms a USDC transfer to AgentResolver on the stated network. This is verifiable usage history, not a synthetic reputation score.",
-  "lastUpdatedAt": "2026-12-24T22:55:53.877Z",
-  "settlementCount": 66,
-  "independentlyVerifiedSettlementCount": 66,
-  "successfulVerifiedExecutionCount": 66,
+  "lastUpdatedAt": "2026-12-25T10:34:17.454Z",
+  "settlementCount": 67,
+  "independentlyVerifiedSettlementCount": 67,
+  "successfulVerifiedExecutionCount": 67,
   "verifiedButNon2xxOrIncompleteCount": 0,
   "unverifiedLegacySettlementCount": 0,
   "firstVerifiedSettlementAt": "2026-09-17T04:41:01.614Z",
-  "latestVerifiedSettlementAt": "2026-12-24T19:07:56.769Z",
-  "uniqueVerifiedTransactionCount": 66,
+  "latestVerifiedSettlementAt": "2026-12-25T08:17:42.698Z",
+  "uniqueVerifiedTransactionCount": 67,
   "byNetwork": {
-    "eip155:8453": 66
+    "eip155:8453": 67
   },
   "byCapability": {
     "x402-ping": 26,
-    "x402-payment-preflight": 15,
+    "x402-payment-preflight": 16,
     "x402-settlement-verify": 14,
     "hash-encode": 4,
     "provider-launch-check": 5,
@@ -27,7 +27,7 @@
     "base64-encode": 1
   },
   "verifiedAmountsByNetwork": {
-    "eip155:8453": "329000"
+    "eip155:8453": "330000"
   },
   "settlements": [
     {
@@ -1743,6 +1743,32 @@
         "observedTransferAmountAtomic": "1000"
       },
       "reportedPaymentRail": "payai"
+    },
+    {
+      "eventId": "743729e78f5636eda64e71f4fdad794f7027705c69b883350c32045d794cb642",
+      "observedAt": "2026-12-25T08:17:42.698Z",
+      "verifiedAt": "2026-12-25T10:34:17.251Z",
+      "capabilityId": "x402-payment-preflight",
+      "network": "eip155:8453",
+      "amount": null,
+      "responseStatus": 200,
+      "transactionFingerprint": "2a7d1766a5893481",
+      "transactionReference": "0x3d8e59c53c04c740503a01c80729d6cfb767e9411301e23170956ad7fba8403d",
+      "executionId": "bf5b269d-77c6-41cc-aee5-b75ce7933b42",
+      "responseSha256": "b8dac24faf17b27ca97a608a55b49fcf7f2288eac099d7bf9e620aff65f05039",
+      "deploymentCommitSha": "10c54cd9ce28539fd5a20664172480497171c389",
+      "deliveryEvidenceComplete": true,
+      "onchainVerification": {
+        "verified": true,
+        "method": "base-usdc-transfer-log",
+        "network": "eip155:8453",
+        "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+        "payTo": "0x66E19457fFC829E8Ed74706f5c1399C6F6466dE8",
+        "blockReference": "0x478203c",
+        "blockTime": "2026-12-25T08:17:42.000Z",
+        "observedTransferAmountAtomic": "1000"
+      },
+      "reportedPaymentRail": "payai"
     }
   ],
   "privacy": {
@@ -1787,5 +1813,11 @@
     "The Git history is operated by the repository owner and is not immutable, but every published verified transaction reference can be rechecked independently on its network.",
     "A verified past settlement and successful delivery do not prove third-party provider legitimacy or guarantee future behavior or fulfillment.",
     "Older first-party entries lacking a public transaction reference, if any, remain visible as unverifiedLegacySettlementCount and never increase independently verified counts."
-  ]
+  ],
+  "paymentRailProvenance": {
+    "field": "reportedPaymentRail",
+    "source": "AgentResolver runtime configuration telemetry attached to the settled request",
+    "independentlyVerified": false,
+    "interpretation": "reportedPaymentRail identifies the facilitator configuration AgentResolver reports as active for that request. Public-chain verification independently proves the USDC transfer and delivery evidence, but does not prove facilitator identity."
+  }
 }
