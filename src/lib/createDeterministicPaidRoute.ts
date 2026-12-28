@@ -6,7 +6,7 @@ import { ExactEvmScheme } from "@x402/evm/exact/server";
 import { ExactSvmScheme } from "@x402/svm/exact/server";
 import { BatchFacilitatorClient, GatewayEvmScheme } from "@circle-fin/x402-batching/server";
 import { bazaarResourceServerExtension, declareDiscoveryExtension } from "@x402/extensions/bazaar";
-import { getPaidCapability, type PaidCapabilityId } from "@/lib/paidCapabilities";
+import { getPaidCapability, supportsSolanaPayment, type PaidCapabilityId } from "@/lib/paidCapabilities";
 import { logPaidCapabilityAttempt, logPaidRetryRejection, logX402Settlement } from "@/lib/telemetry";
 import { ATTRIBUTION_HEADER, attributionIdFromRequest, logAttributedSettlement } from "@/lib/transactionAttribution";
 import { x402DiscoveryChallenge } from "@/lib/x402DiscoveryChallenge";
@@ -323,6 +323,7 @@ export function createDeterministicPaidRoute(
     const standardFacilitator = new HTTPFacilitatorClient({ url: facilitatorUrl, timeoutMs: 10_000 });
     const basePaymentRail = basePaymentRailForRoute(options);
     const cdpOnly = basePaymentRail === "coinbase-cdp";
+    const solanaEnabled = !cdpOnly && supportsSolanaPayment(capabilityId);
     const gatewayEnabled = cdpOnly ? false : circleGatewayEnabled();
     const cdpEnabled = cdpFacilitatorEnabledForRoute(capabilityId, options);
     const cdpCredentials = cdpFacilitatorCredentials();
@@ -419,7 +420,7 @@ export function createDeterministicPaidRoute(
       server.register(X402_NETWORK, new ExactEvmScheme());
     }
 
-    if (!cdpOnly) {
+    if (solanaEnabled) {
       server.register(X402_SOLANA_NETWORK, new ExactSvmScheme());
     }
     server.registerExtension(bazaarResourceServerExtension);
@@ -435,8 +436,8 @@ export function createDeterministicPaidRoute(
         capabilityId,
         facilitator: "coinbase-cdp",
         network: X402_NETWORK,
-        solanaFacilitator: cdpOnly ? null : "payai",
-        baseOnly: cdpOnly,
+        solanaFacilitator: solanaEnabled ? "payai" : null,
+        baseOnly: !solanaEnabled,
         bazaarDiscoveryEligible: true
       }));
     }
@@ -482,7 +483,7 @@ export function createDeterministicPaidRoute(
         network: X402_NETWORK,
         payTo: payTo as `0x${string}`
       },
-      ...(!cdpOnly ? [{
+      ...(solanaEnabled ? [{
         scheme: "exact" as const,
         price: routePrice,
         network: X402_SOLANA_NETWORK,

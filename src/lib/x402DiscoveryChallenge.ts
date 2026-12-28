@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { declareDiscoveryExtension } from "@x402/extensions/bazaar";
-import { getPaidCapability, type PaidCapabilityId } from "@/lib/paidCapabilities";
+import { getPaidCapability, supportsSolanaPayment, type PaidCapabilityId } from "@/lib/paidCapabilities";
 import { X402_PREFLIGHT_OUTPUT_EXAMPLE, X402_PREFLIGHT_OUTPUT_SCHEMA } from "@/lib/x402PreflightDiscovery";
 import { X402_PING_OUTPUT_EXAMPLE, X402_PING_OUTPUT_SCHEMA } from "@/lib/x402PingDiscovery";
 import { x402WireResourceMetadata } from "@/lib/x402WireResourceMetadata";
@@ -62,7 +62,7 @@ export function x402DiscoveryChallenge(
         maxTimeoutSeconds: 60,
         extra: { name: "USD Coin", version: "2" }
       },
-      {
+      ...(supportsSolanaPayment(capabilityId) ? [{
         scheme: "exact",
         network: X402_SOLANA_NETWORK,
         amount: config.atomicAmount,
@@ -70,7 +70,7 @@ export function x402DiscoveryChallenge(
         payTo: solanaPayTo,
         maxTimeoutSeconds: 60,
         extra: { feePayer: X402_SOLANA_FEE_PAYER }
-      }
+      }] : [])
     ],
     extensions: {
       ...declareDiscoveryExtension({

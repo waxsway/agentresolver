@@ -42,3 +42,36 @@ test("preflight monitor self-tests on main when its workflow definition changes"
     /push:\n\s+branches: \[main\]\n\s+paths:\n\s+- '\.github\/workflows\/verify-mcp-x402-preflight-funnel\.yml'/
   );
 });
+
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+test("Agent402 routing audit retries transient failures, covers all queries, and reports persistent faults", () => {
+  const step = workflow.split("      - name: Audit Agent402 buyer routing")[1].split("      - name:")[0];
+  const script = step.split("run: |")[1].replaceAll("/tmp/agent402.json", "agent402.json");
+  const cwd = mkdtempSync(join(tmpdir(), "trust-route-retry-"));
+  try {
+    for (const persistent of [false, true]) {
+      const result = spawnSync("bash", ["-c", [
+        "sleep() { :; }",
+        "curl() { if [[ \"$q\" == \"x402 preflight\" && ( \"$attempt\" == 1 || \"${PERSISTENT}\" == yes ) ]]; then printf 503; return 0; fi; printf '{\"results\":[]}' > agent402.json; printf 200; }",
+        script
+      ].join("\n")], { cwd, encoding: "utf8", env: { ...process.env, PERSISTENT: persistent ? "yes" : "no" } });
+      assert.equal(result.status, persistent ? 1 : 0, result.stderr);
+      assert.match(result.stdout, /x402 preflight.*attempt 1 -> HTTP 503/);
+      assert.match(result.stdout, /x402 preflight.*attempt 2 -> HTTP (200|503)/);
+      assert.match(result.stdout, /payTo verification.*attempt 1 -> HTTP 200/);
+      assert.match(result.stdout, /verify endpoint before paying.*attempt 1 -> HTTP 200/);
+      if (persistent) assert.match(result.stdout, /unavailable \(HTTP 503\)/);
+    }
+  } finally { rmSync(cwd, { recursive: true, force: true }); }
+});
+
+test("independent marketplace audits are not skipped when Agent402 is unavailable", () => {
+  for (const title of ["Audit AgentCash buyer-search visibility", "Audit true402 public catalog state", "Audit facilitator and Circle discovery catalogs"]) {
+    const step = workflow.split("      - name: " + title)[1];
+    assert.ok(step.startsWith("\n        if: ${{ !cancelled() }}"));
+  }
+});

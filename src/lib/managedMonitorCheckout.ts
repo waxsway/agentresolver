@@ -1,12 +1,10 @@
 // Public receivers pinned for this checkout. A price or token match alone is insufficient.
 const BASE_RECEIVER = "0x66e19457ffc829e8ed74706f5c1399c6f6466de8";
-const SOLANA_RECEIVER = "AoQNzm7dB7dhBXfgq9ywqkfkS68fg2e1JwcxrgXnkLXa";
 export const MANAGED_CHECKOUT_PATH = "/api/managed-monitor-30d";
 export const MANAGED_CHECKOUT_ORIGIN = "https://agentresolver.vercel.app";
 export const MANAGED_CHECKOUT_USDC = 19;
 const AMOUNT = String(MANAGED_CHECKOUT_USDC * 1_000_000);
 const BASE_USDC = "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913";
-const SOLANA_USDC = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
 
 export type ManagedCheckoutTarget = {
   label?: string | null;
@@ -54,7 +52,6 @@ export async function obtainManagedQuote(
       if (!option || option.scheme !== "exact" || option.amount !== AMOUNT || typeof option.asset !== "string" ||
           typeof option.payTo !== "string") throw new Error("Unexpected payment terms. No payment was sent.");
       if (option.network === "eip155:8453" && option.asset.toLowerCase() === BASE_USDC && option.payTo.toLowerCase() === BASE_RECEIVER) networks.add("Base");
-      else if (option.network === "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp" && option.asset === SOLANA_USDC && option.payTo === SOLANA_RECEIVER) networks.add("Solana");
       else throw new Error("Unexpected network, asset or recipient. No payment was sent.");
     }
   }

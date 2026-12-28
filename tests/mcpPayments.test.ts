@@ -8,10 +8,10 @@ import {
 } from "../src/lib/mcpPayments";
 import { X402_BUYER_SETUP_URL } from "../src/lib/x402BuyerSetup";
 
-test("direct MCP challenges advertise Base and Solana USDC requirements", () => {
+test("direct MCP challenges advertise Base and the supported optional Solana requirement", () => {
   for (const product of PAID_CAPABILITY_LIST) {
     const requirements = buildStaticMcpPaymentRequirements(product.id);
-    assert.equal(requirements.length, 2);
+    assert.equal(requirements.length, product.id === "managed-monitor-30d" ? 1 : 2);
 
     const base = requirements.find((item) => item.network === "eip155:8453");
     assert.ok(base);
@@ -24,6 +24,10 @@ test("direct MCP challenges advertise Base and Solana USDC requirements", () => 
     const solana = requirements.find(
       (item) => item.network === "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp"
     );
+    if (product.id === "managed-monitor-30d") {
+      assert.equal(solana, undefined);
+      continue;
+    }
     assert.ok(solana);
     assert.equal(solana.scheme, "exact");
     assert.equal(solana.amount, product.atomicAmount);

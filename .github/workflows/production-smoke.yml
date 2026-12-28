@@ -259,6 +259,22 @@ jobs:
           check_402 'x402 Settlement Ping' '/api/x402-ping' '{"echo":"smoke"}' 'x402-ping' '1000'
           check_402 'x402 Settlement Verify' '/api/x402-settlement-verify' '{"txHash":"0x7729766d8615c6bd052340bddc95019be20afd78c2cd39faa4812775e3227b72","expectedPayTo":"0x66E19457fFC829E8Ed74706f5c1399C6F6466dE8","expectedAmountAtomic":"1000"}' 'x402-settlement-verify' '1000'
           check_402 'Managed API MCP Monitor' '/api/managed-monitor-30d' '{"label":"AgentResolver smoke","origin":"https://agentresolver.vercel.app","mcpEndpoint":"https://agentresolver.vercel.app/mcp","x402Endpoint":"https://agentresolver.vercel.app/api/x402-ping"}' 'managed-monitor-30d' '19000000'
+          # The managed checkout must not advertise an unprovisioned network.
+          python3 - <<'PY'
+          import base64, json
+          from pathlib import Path
+          for suffix in ("headers.txt", "get-headers.txt"):
+              headers = Path("/tmp/managed-monitor-30d-" + suffix).read_text()
+              raw = next(line.split(":", 1)[1].strip() for line in headers.splitlines() if line.lower().startswith("payment-required:"))
+              quote = json.loads(base64.urlsafe_b64decode(raw + "=" * (-len(raw) % 4)))
+              accepts = quote.get("accepts", [])
+              assert len(accepts) == 1, "Managed monitor must advertise only the provisioned Base route"
+              option = accepts[0]
+              assert option["scheme"] == "exact" and option["network"] == "eip155:8453"
+              assert option["amount"] == "19000000"
+              assert option["asset"].lower() == "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913"
+              assert option["payTo"].lower() == "0x66e19457ffc829e8ed74706f5c1399c6f6466de8"
+          PY
           check_402 'Agent Distribution Pack' '/api/agent-distribution-pack' '{"providerName":"Smoke API","description":"Smoke seller distribution validation.","origin":"https://agentresolver.vercel.app","primaryEndpoint":"https://agentresolver.vercel.app/api/x402-ping","mcpName":"io.github.waxsway/agentresolver","mcpEndpoint":"https://agentresolver.vercel.app/mcp"}' 'agent-distribution-pack' '5000000'
           check_402 'Provider Launch Check' '/api/provider-launch-check' '{"providerId":"agentresolver-reference","providerName":"AgentResolver Reference Provider","capabilityId":"x402-ping","name":"AgentResolver x402 Settlement Ping","description":"Reference x402 service used to demonstrate paid provider launch verification.","origin":"https://agentresolver.vercel.app","endpoint":"https://agentresolver.vercel.app/api/x402-ping","method":"GET","probeUrl":"https://agentresolver.vercel.app/api/x402-ping","priceUsd":0.001,"network":"eip155:8453","tags":["x402","provider-launch","reference"]}' 'provider-launch-check' '50000'
 

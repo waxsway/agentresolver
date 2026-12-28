@@ -56,8 +56,9 @@ test("CDP canary source is Base-only and has no PayAI fallback", () => {
   assert.match(route, /basePaymentRail:\s*"coinbase-cdp"/);
   assert.match(factory, /const routePrice = options\.priceOverride\?\.trim\(\) \|\| product\.price/);
   assert.match(factory, /cdpOnly\s*\?\s*new x402ResourceServer\(cdpBaseFacilitator!\)/);
-  assert.match(factory, /if \(!cdpOnly\) \{\s*server\.register\(X402_SOLANA_NETWORK/);
-  assert.match(factory, /\.\.\.\(!cdpOnly \? \[\{/);
+  assert.match(factory, /const solanaEnabled = !cdpOnly && supportsSolanaPayment\(capabilityId\)/);
+  assert.match(factory, /if \(solanaEnabled\) \{\s*server\.register\(X402_SOLANA_NETWORK/);
+  assert.match(factory, /\.\.\.\(solanaEnabled \? \[\{/);
   assert.match(factory, /CDP-only route requires AGENTRESOLVER_CDP_FACILITATOR_ENABLED=1/);
 });
 
