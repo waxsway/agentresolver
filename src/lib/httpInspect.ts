@@ -17,6 +17,18 @@ export type HttpInspectOptions = {
   allowUnpaidPostProbe?: boolean;
 };
 
+// Stable quote fields only: never include signatures, recent blockhashes or
+// other per-request challenge metadata in a monitor fingerprint.
+export type X402PaymentOption = {
+  scheme: string | null;
+  network: string | null;
+  asset: string | null;
+  payTo: string | null;
+  resource: string | null;
+  amountAtomic: string | null;
+  maxTimeoutSeconds: number | null;
+};
+
 export type HttpInspectReport = {
   url: string;
   status: number;
@@ -65,6 +77,7 @@ export type HttpInspectReport = {
     parseable: boolean;
     version: number | null;
     acceptCount: number;
+    paymentOptions?: X402PaymentOption[];
     scheme: string | null;
     network: string | null;
     asset: string | null;
@@ -240,6 +253,22 @@ export function assessX402Payment(
 ) {
   const decoded = decodePaymentRequired(paymentRequired);
   const accepts = Array.isArray(decoded?.accepts) ? decoded.accepts : [];
+  const optionText = (value: unknown) => typeof value === "string" ? value : null;
+  const paymentOptions: X402PaymentOption[] = accepts.map((candidate: any) => {
+    const option = candidate && typeof candidate === "object" ? candidate : null;
+    const amount = option?.amount ?? option?.maxAmountRequired;
+    return {
+      scheme: optionText(option?.scheme),
+      network: optionText(option?.network),
+      asset: optionText(option?.asset),
+      payTo: optionText(option?.payTo),
+      resource: optionText(option?.resource) ?? optionText(decoded?.resource?.url),
+      amountAtomic: typeof amount === "number" || typeof amount === "string" ? String(amount) : null,
+      maxTimeoutSeconds: typeof option?.maxTimeoutSeconds === "number" && Number.isFinite(option.maxTimeoutSeconds)
+        ? option.maxTimeoutSeconds
+        : null
+    };
+  });
   const offer = accepts[0] && typeof accepts[0] === "object" ? accepts[0] : null;
   const scheme = typeof offer?.scheme === "string" ? offer.scheme : null;
   const network = typeof offer?.network === "string" ? offer.network : null;
@@ -275,6 +304,7 @@ export function assessX402Payment(
       parseable: false,
       version: null,
       acceptCount: 0,
+      paymentOptions: [],
       scheme: null,
       network: null,
       asset: null,
@@ -340,6 +370,7 @@ export function assessX402Payment(
     parseable: Boolean(decoded),
     version: typeof decoded?.x402Version === "number" ? decoded.x402Version : null,
     acceptCount: accepts.length,
+    paymentOptions,
     scheme,
     network,
     asset,
