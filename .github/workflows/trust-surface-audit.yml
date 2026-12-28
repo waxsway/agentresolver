@@ -82,6 +82,7 @@ jobs:
           echo "Canonical production trust contract is healthy."
 
       - name: Audit Agent402 buyer routing
+        if: ${{ !cancelled() }}
         shell: bash
         run: |
           set -euo pipefail
@@ -90,13 +91,37 @@ jobs:
             "payTo verification"
             "verify endpoint before paying"
           )
+          failed=0
           for q in "${queries[@]}"; do
             payload="$(jq -cn --arg query "$q" '{query:$query,top:10,include:"external"}')"
-            code="$(curl -sS -o /tmp/agent402.json -w '%{http_code}' \
-              -X POST https://agent402.tools/api/route \
-              -H 'content-type: application/json' \
-              -d "$payload")"
-            test "$code" -ge 200 && test "$code" -lt 300
+            code=000
+            for attempt in 1 2 3; do
+              : > /tmp/agent402.json
+              code="$(curl -sS --connect-timeout 5 --max-time 15 -o /tmp/agent402.json -w '%{http_code}' \
+                -X POST https://agent402.tools/api/route \
+                -H 'content-type: application/json' \
+                -d "$payload")" || code=000
+              echo "Agent402 routing query '$q' attempt $attempt -> HTTP $code"
+              case "$code" in
+                000|500|502|503|504)
+                  if [ "$attempt" -lt 3 ]; then
+                    sleep "$attempt"
+                    continue
+                  fi
+                  ;;
+              esac
+              break
+            done
+            if [[ ! "$code" =~ ^2[0-9][0-9]$ ]]; then
+              echo "::warning::Agent402 routing query '$q' unavailable (HTTP $code); not evidence of an AgentResolver outage."
+              failed=1
+              continue
+            fi
+            if ! jq -e 'type == "object" and (.results | type == "array")' /tmp/agent402.json >/dev/null; then
+              echo "::warning::Agent402 routing query '$q' returned an unexpected response contract."
+              failed=1
+              continue
+            fi
             jq --arg q "$q" '{
               query:$q,
               agentresolver:[
@@ -110,8 +135,11 @@ jobs:
               ]
             }' /tmp/agent402.json
           done
+          # Keep a persistent upstream fault visible while still completing all independent checks.
+          exit "$failed"
 
       - name: Audit AgentCash buyer-search visibility
+        if: ${{ !cancelled() }}
         shell: bash
         run: |
           set -euo pipefail
@@ -133,6 +161,7 @@ jobs:
           echo "AgentCash buyer-search visibility: $found/${#queries[@]} queries."
 
       - name: Audit true402 public catalog state
+        if: ${{ !cancelled() }}
         shell: bash
         run: |
           set -euo pipefail
@@ -145,6 +174,7 @@ jobs:
           fi
 
       - name: Audit facilitator and Circle discovery catalogs
+        if: ${{ !cancelled() }}
         shell: bash
         env:
           BASE_PAY_TO: "0x66E19457fFC829E8Ed74706f5c1399C6F6466dE8"

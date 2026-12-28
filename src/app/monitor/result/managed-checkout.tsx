@@ -79,7 +79,7 @@ export default function ManagedCheckout({
         {statusNotice ? <p>{statusNotice} <a href={managedCheckoutStatusPath(monitorId)}>Open raw status</a></p> : null}
       </div>
       <p>
-        To activate, send this exact POST from your x402 payment client. Approve the 19 USDC
+        To activate, send this exact POST from your x402 payment client. Approve the 19 USDC on Base
         transaction there, not on this page. Standard card checkout is not available.
       </p>
       <pre><code>{`POST ${MANAGED_CHECKOUT_ORIGIN}${MANAGED_CHECKOUT_PATH}\nContent-Type: application/json\n\n${requestJson}`}</code></pre>

@@ -4,7 +4,7 @@ import { ExactEvmScheme } from "@x402/evm/exact/server";
 import { ExactSvmScheme } from "@x402/svm/exact/server";
 import { declareDiscoveryExtension } from "@x402/extensions/bazaar";
 import { createPaymentWrapper } from "@x402/mcp";
-import { CANONICAL_ORIGIN, getPaidCapability, type PaidCapabilityId } from "@/lib/paidCapabilities";
+import { CANONICAL_ORIGIN, getPaidCapability, supportsSolanaPayment, type PaidCapabilityId } from "@/lib/paidCapabilities";
 import { shortHash } from "@/lib/telemetry";
 import { x402BuyerSetupHint } from "@/lib/x402BuyerSetup";
 import {
@@ -93,8 +93,8 @@ export function buildStaticMcpPaymentRequirements(
         version: "2"
       }
     },
-    {
-      scheme: "exact",
+    ...(supportsSolanaPayment(capabilityId) ? [{
+      scheme: "exact" as const,
       network: X402_SOLANA_NETWORK,
       amount: product.atomicAmount,
       asset: X402_SOLANA_ASSET,
@@ -103,7 +103,7 @@ export function buildStaticMcpPaymentRequirements(
       extra: {
         feePayer: X402_SOLANA_FEE_PAYER
       }
-    }
+    }] : [])
   ];
 }
 

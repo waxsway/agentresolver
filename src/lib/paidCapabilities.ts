@@ -572,7 +572,7 @@ export const PAID_CAPABILITIES = {
     price: "$19.00",
     priceUsd: 19,
     atomicAmount: "19000000",
-    description: "Monitor one public service for 30 days ($19 USDC). Preview free at /api/service-monitor. POST your own origin, optional same-origin MCP or GET-safe x402 URL. Target hourly checks, no SLA. Public status and drift checks. No auto-renewal.",
+    description: "Monitor one public service for 30 days ($19 USDC on Base). Preview free at /api/service-monitor. POST your own origin, optional same-origin MCP or GET-safe x402 URL. Target hourly checks, no SLA. Public status and drift checks. No auto-renewal.",
     useWhen: "A provider wants AgentResolver to keep checking one public production service after launch instead of buying another one-time readiness report.",
     costClass: "bounded-network",
     tags: ["api monitoring", "mcp monitoring", "x402 monitoring", "agent compatibility", "schema drift", "payment drift", "uptime", "managed monitoring"],
@@ -596,7 +596,7 @@ export const PAID_CAPABILITIES = {
     quoteTool: {
       name: "managed_monitor_30d",
       title: "Managed API + MCP monitor — $19 / 30 days",
-      description: "Paid $19 USDC on Base or Solana for 30 days of recurring managed API/MCP/x402 compatibility monitoring, targeting hourly checks without an exact-run-time SLA, with durable status and drift detection."
+      description: "Paid $19 USDC on Base for 30 days of recurring managed API/MCP/x402 compatibility monitoring, targeting hourly checks without an exact-run-time SLA, with durable status and drift detection."
     }
   },
   "provider-launch-check": {
@@ -696,4 +696,10 @@ export const PAID_CAPABILITY_LIST = Object.values(PAID_CAPABILITIES);
 
 export function getPaidCapability(id: PaidCapabilityId): PaidCapability {
   return PAID_CAPABILITIES[id];
+}
+
+// The managed-monitor recipient has not been provisioned for Solana USDC.
+// Resume that network only after the recipient token account is verified.
+export function supportsSolanaPayment(id: PaidCapabilityId): boolean {
+  return id !== "managed-monitor-30d";
 }

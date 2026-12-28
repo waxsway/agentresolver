@@ -11,7 +11,7 @@ AgentResolver answers a production question ordinary uptime monitors miss: **can
 
 Start with the free public-service snapshot at `GET` or `POST /api/service-monitor`. It checks machine-facing discovery and can optionally run a real MCP `initialize` + `tools/list` exchange and a GET-safe x402 payment-contract inspection for same-origin public endpoints.
 
-When an operator wants AgentResolver to own the schedule, `POST /api/managed-monitor-30d` is **$19 USDC for 30 days of recurring monitoring that targets an hourly cadence** with a durable public status record. Managed monitoring stores public target URLs and health snapshots only; it does not store wallet keys, API credentials, or customer contact information.
+When an operator wants AgentResolver to own the schedule, `POST /api/managed-monitor-30d` is **$19 USDC on Base for 30 days of recurring monitoring that targets an hourly cadence** with a durable public status record. Managed monitoring stores public target URLs and health snapshots only; it does not store wallet keys, API credentials, or customer contact information.
 
 ## x402 Reliability Router
 

@@ -101,8 +101,9 @@ test("CDP support is isolated, Base-only, and preserves PayAI as the route defau
   assert.match(source, /supported\.kinds\.filter\(\(kind\) => kind\.network === X402_NETWORK\)/);
   assert.match(source, /basePaymentRailForRoute\(options\)/);
   assert.match(source, /cdpOnly\s*\?\s*new x402ResourceServer\(cdpBaseFacilitator!\)/);
-  assert.match(source, /if \(!cdpOnly\) \{\s*server\.register\(X402_SOLANA_NETWORK/);
-  assert.match(source, /solanaFacilitator: cdpOnly \? null : "payai"/);
+  assert.match(source, /const solanaEnabled = !cdpOnly && supportsSolanaPayment\(capabilityId\)/);
+  assert.match(source, /if \(solanaEnabled\) \{\s*server\.register\(X402_SOLANA_NETWORK/);
+  assert.match(source, /solanaFacilitator: solanaEnabled \? "payai" : null/);
   assert.match(source, /AGENTRESOLVER_CDP_FACILITATOR_ENABLED requires a CDP API key ID and API key secret/);
   assert.match(config, /https:\/\/facilitator\.payai\.network/);
 });

@@ -1,5 +1,5 @@
 import { readFileSync, writeFileSync } from "node:fs";
-import { CANONICAL_ORIGIN, PAID_CAPABILITY_LIST } from "../src/lib/paidCapabilities";
+import { CANONICAL_ORIGIN, PAID_CAPABILITY_LIST, supportsSolanaPayment } from "../src/lib/paidCapabilities";
 import { X402_PREFLIGHT_OUTPUT_SCHEMA } from "../src/lib/x402PreflightDiscovery";
 
 const BASE_USDC = "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913";
@@ -326,7 +326,7 @@ const x402Manifest = {
         maxAmountRequired: product.atomicAmount,
         extra: { name: "USD Coin", version: "2" }
       },
-      {
+      ...(supportsSolanaPayment(product.id) ? [{
         scheme: "exact",
         network: SOLANA_NETWORK,
         asset: SOLANA_USDC,
@@ -335,7 +335,7 @@ const x402Manifest = {
         amount: product.atomicAmount,
         maxAmountRequired: product.atomicAmount,
         extra: { feePayer: SOLANA_FEE_PAYER }
-      }
+      }] : [])
     ]
   })),
   freeDiscovery: {
@@ -371,7 +371,7 @@ capabilities.capabilities = [
       protocol: "x402",
       scheme: "exact",
       network: NETWORK,
-      networks: [NETWORK, SOLANA_NETWORK],
+      networks: [NETWORK, ...(supportsSolanaPayment(product.id) ? [SOLANA_NETWORK] : [])],
       asset: "USDC"
     }
   }))
@@ -417,7 +417,7 @@ for (const product of PAID_CAPABILITY_LIST) {
       operationId: product.operationId,
       tags: ["Paid Agent Capabilities", ...product.tags],
       summary: product.name,
-      description: `Price: ${product.price} USDC on Base or Solana via x402. ${product.description} Use when: ${product.useWhen}`,
+      description: `Price: ${product.price} USDC on ${supportsSolanaPayment(product.id) ? "Base or Solana" : "Base"} via x402. ${product.description} Use when: ${product.useWhen}`,
       "x-payment-info": {
         price: {
           mode: "fixed",
@@ -429,11 +429,11 @@ for (const product of PAID_CAPABILITY_LIST) {
         version: 2,
         scheme: "exact",
         network: NETWORK,
-        networks: [NETWORK, SOLANA_NETWORK],
+        networks: [NETWORK, ...(supportsSolanaPayment(product.id) ? [SOLANA_NETWORK] : [])],
         asset: "USDC",
         paymentOptions: [
           { network: NETWORK, asset: BASE_USDC, payTo: PAY_TO },
-          { network: SOLANA_NETWORK, asset: SOLANA_USDC, payTo: SOLANA_PAY_TO }
+          ...(supportsSolanaPayment(product.id) ? [{ network: SOLANA_NETWORK, asset: SOLANA_USDC, payTo: SOLANA_PAY_TO }] : [])
         ],
         priceUsd: product.priceUsd,
         challengeStatus: 402,
