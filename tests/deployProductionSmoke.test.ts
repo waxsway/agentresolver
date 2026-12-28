@@ -66,3 +66,11 @@ test("production drift probe keeps command substitution quoted", () => {
     /"\$BASE_URL\/api\/x402-payment-preflight\?url=https%3A%2F%2Fexample\.com%2Fpaid&method=GET&maxPriceUsd=0\.01" \|\| true\)\n/
   );
 });
+
+test("guarded release verifies every advertised payment option is fingerprinted without paying", () => {
+  assert.match(workflow, /multi_offer_monitor_ready=0/);
+  assert.match(workflow, /--data-urlencode "x402Endpoint=\$BASE_URL\/api\/x402-ping"/);
+  assert.match(workflow, /\.snapshot\.x402\.paymentOptions \| length\) == \.details\.x402\.x402\.acceptCount/);
+  assert.match(workflow, /\.snapshot\.x402\.paymentOptions == \.details\.x402\.x402\.paymentOptions/);
+  assert.match(workflow, /Production monitor failed to fingerprint all observed x402 payment options/);
+});
