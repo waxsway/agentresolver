@@ -349,6 +349,39 @@ jobs:
             exit 1
           fi
 
+          # This unpaid self-probe proves the recurring monitor captures all
+          # advertised payment options, rather than silently fingerprinting only
+          # the first offer. Use our own multi-offer ping, not a third-party API.
+          multi_offer_monitor_ready=0
+          for attempt in {1..5}; do
+            if curl -fsS --max-time 25 --get \
+              -H 'cache-control: no-cache' \
+              -H 'x-agentresolver-internal: 1' \
+              -H 'user-agent: AgentResolver-Production-Smoke/1.0' \
+              --data-urlencode "origin=$BASE_URL" \
+              --data-urlencode "x402Endpoint=$BASE_URL/api/x402-ping" \
+              --data-urlencode 'source=production-smoke' \
+              "$BASE_URL/api/service-monitor" -o /tmp/multi-offer-monitor.json &&
+              jq -e '
+                .snapshot.x402.status == 402 and
+                .snapshot.x402.parseable == true and
+                .details.x402.x402.acceptCount >= 2 and
+                (.snapshot.x402.paymentOptions | length) == .details.x402.x402.acceptCount and
+                .snapshot.x402.paymentOptions == .details.x402.x402.paymentOptions and
+                (.snapshot.x402.paymentOptions | map(.network) | index("eip155:8453")) != null and
+                (.snapshot.x402.paymentOptions | map(.network) | index("solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp")) != null and
+                (.snapshot.x402.paymentOptions | all(.amountAtomic == "1000" and .scheme == "exact"))
+              ' /tmp/multi-offer-monitor.json >/dev/null; then
+              multi_offer_monitor_ready=1
+              break
+            fi
+            sleep 2
+          done
+          if [ "$multi_offer_monitor_ready" != "1" ]; then
+            echo "::error::Production monitor failed to fingerprint all observed x402 payment options."
+            exit 1
+          fi
+
           cdp_ready=0
           for attempt in {1..20}; do
             suffix="deployment=$VALIDATED_SHA&cdpSmokeAttempt=$attempt"
