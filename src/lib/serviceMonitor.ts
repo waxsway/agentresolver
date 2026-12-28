@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { auditAgentReadiness, type AgentReadinessReport } from "@/lib/agentReadiness";
-import { inspectHttpResource, type HttpInspectReport } from "@/lib/httpInspect";
+import { inspectHttpResource, type HttpInspectReport, type X402PaymentOption } from "@/lib/httpInspect";
 import { probeMcpEndpoint, type McpProbeReport } from "@/lib/mcpProbe";
 
 export type ServiceMonitorSnapshot = {
@@ -34,6 +34,8 @@ export type ServiceMonitorSnapshot = {
     resource: string | null;
     amountAtomic: string | null;
     amountUsd: number | null;
+    // Optional in legacy snapshots; single-offer fingerprints remain stable.
+    paymentOptions?: X402PaymentOption[];
   };
 };
 
@@ -203,7 +205,10 @@ export function buildServiceMonitorSnapshot(
           payTo: x402.x402.payTo,
           resource: x402.x402.resource,
           amountAtomic: x402.x402.amountAtomic,
-          amountUsd: x402.x402.amountUsd
+          amountUsd: x402.x402.amountUsd,
+          ...(x402.x402.paymentOptions && x402.x402.paymentOptions.length > 1
+            ? { paymentOptions: x402.x402.paymentOptions }
+            : {})
         }
       : null
   };

@@ -78,14 +78,28 @@ export default async function MonitorResultPage({
           </section>
           <section>
             <div className="eyebrow">X402</div>
-            <h2>{report.snapshot.x402 ? (report.snapshot.x402.parseable ? "PAYMENT READY" : "CHECK FAILED") : "NOT SUPPLIED"}</h2>
+            <h2>{report.snapshot.x402 ? (report.snapshot.x402.status === 402 && report.snapshot.x402.parseable ? "CHALLENGE OBSERVED" : "CHECK FAILED") : "NOT SUPPLIED"}</h2>
             <p>
               {report.snapshot.x402
-                ? `HTTP ${report.snapshot.x402.status}; ${report.snapshot.x402.network ?? "network unknown"}.`
+                ? `HTTP ${report.snapshot.x402.status}; ${report.snapshot.x402.paymentOptions?.length ?? (report.snapshot.x402.scheme ? 1 : 0)} payment option(s); ${report.snapshot.x402.network ?? "network unknown"}.`
                 : "Add a GET-safe paid endpoint to verify the live payment challenge."}
             </p>
           </section>
         </div>
+
+        {report.snapshot.x402?.paymentOptions ? (
+          <section>
+            <h2>Observed payment options</h2>
+            <ul>
+              {report.snapshot.x402.paymentOptions.map((option, index) => (
+                <li key={index}>
+                  <strong>{option.scheme ?? "Unknown scheme"}</strong> · {option.network ?? "unknown network"} · {option.amountAtomic ?? "unknown"} atomic units
+                </li>
+              ))}
+            </ul>
+            <p>These are unpaid payment challenges, not proof of successful fulfillment or settlement. Managed monitoring fingerprints each listed option.</p>
+          </section>
+        ) : null}
 
         {missing.length > 0 ? (
           <section>

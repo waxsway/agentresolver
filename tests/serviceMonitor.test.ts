@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import { assessX402Payment, type HttpInspectReport } from "../src/lib/httpInspect";
 import {
   compareMonitorSnapshots,
+  buildServiceMonitorSnapshot,
   fingerprintMonitorSnapshot,
   parseServiceMonitorInput,
   serviceMonitorId,
@@ -126,4 +128,61 @@ test("monitoring is the primary homepage product while distribution stays availa
   assert.match(home, /Run a free monitoring snapshot/);
   assert.match(home, /\$19 \/ 30-day managed monitoring/);
   assert.match(home, /Agent Distribution/);
+});
+
+test("multi-option x402 snapshots detect secondary quote changes and ignore short-lived metadata", () => {
+  const readiness = {
+    target: "https://api.example.com/",
+    score: 90,
+    grade: "A" as const,
+    checks: [],
+    issues: [],
+    recommendations: []
+  };
+  const target = "https://api.example.com/paid";
+  const baseOffer = {
+    scheme: "exact",
+    network: "eip155:8453",
+    asset: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+    payTo: "0x1111111111111111111111111111111111111111",
+    amount: "2000",
+    maxTimeoutSeconds: 300
+  };
+  const secondOffer = {
+    scheme: "batch-settlement",
+    network: "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+    asset: "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+    payTo: "AQqnMFBwGZEoti85aTVRy8XYpKrho7GaMDx9ZB3CEeKA",
+    amount: "1000",
+    maxTimeoutSeconds: 3600,
+    extra: { recentBlockhash: "first-blockhash" }
+  };
+  const capture = (accepts: unknown[]) => {
+    const challenge = Buffer.from(JSON.stringify({ x402Version: 2, resource: { url: target }, accepts })).toString("base64");
+    const parsed = assessX402Payment(402, target, challenge);
+    return buildServiceMonitorSnapshot(readiness, null, {
+      status: 402,
+      tls: { authorized: true, protocol: "TLSv1.3" },
+      x402: parsed
+    } as HttpInspectReport);
+  };
+  const first = capture([baseOffer, secondOffer]);
+  assert.equal(first.x402?.paymentOptions?.length, 2);
+  assert.equal(first.x402?.paymentOptions?.[1].scheme, "batch-settlement");
+  assert.equal(first.x402?.paymentOptions?.[1].resource, target);
+
+  const nonceChange = capture([baseOffer, { ...secondOffer, extra: { recentBlockhash: "next-blockhash" } }]);
+  assert.equal(fingerprintMonitorSnapshot(first), fingerprintMonitorSnapshot(nonceChange));
+
+  const priceChange = capture([baseOffer, { ...secondOffer, amount: "5000" }]);
+  assert.notEqual(fingerprintMonitorSnapshot(first), fingerprintMonitorSnapshot(priceChange));
+  assert.ok(compareMonitorSnapshots(first, priceChange).some(item => item.path === "x402.paymentOptions"));
+
+  const recipientChange = capture([baseOffer, { ...secondOffer, payTo: "changed-recipient" }]);
+  assert.notEqual(fingerprintMonitorSnapshot(first), fingerprintMonitorSnapshot(recipientChange));
+
+  const removed = capture([baseOffer]);
+  assert.equal(removed.x402?.paymentOptions, undefined);
+  assert.notEqual(fingerprintMonitorSnapshot(first), fingerprintMonitorSnapshot(removed));
+  assert.ok(compareMonitorSnapshots(removed, first).some(item => item.path === "x402.paymentOptions"));
 });
